@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import { betLabel, buildRiskGroups, money, summarize, thaiDate } from "@/lib/lotto";
 import { useStore } from "@/lib/store";
-import { SectionHead, useToast } from "./ui";
+import { Chip, SectionHead, useToast } from "./ui";
 
 export default function CutBoard() {
   const store = useStore();
@@ -78,64 +78,71 @@ export default function CutBoard() {
       <SectionHead no="๔" title="ตัดยอด · ดูความเสี่ยง" sub="เลขเกินวงเงิน = ตัดส่งเจ้ามือใหญ่" />
 
       {/* การ์ดสรุป */}
-      <div className="grid grid-cols-2 gap-px border-2 border-ink bg-ink sm:grid-cols-4">
-        <div className="bg-paper p-3">
-          <div className="text-[11px] uppercase tracking-[.14em] text-muted">เงินรับรวม</div>
+      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+        <div className="card px-4 py-3">
+          <div className="text-[10px] uppercase tracking-[.16em] text-muted">เงินรับรวม</div>
           <div className="tabnum text-[26px] font-semibold leading-tight text-cash">
             {money(sum.totalStake)}
           </div>
           <div className="text-[11px] text-muted">บาท · {sum.count} รายการ</div>
         </div>
-        <div className="bg-paper p-3">
-          <div className="text-[11px] uppercase tracking-[.14em] text-muted">เงินจ่ายสูงสุด</div>
+        <div className="card px-4 py-3">
+          <div className="text-[10px] uppercase tracking-[.16em] text-muted">เงินจ่ายสูงสุด</div>
           <div className="tabnum text-[26px] font-semibold leading-tight text-lot">
             {money(sum.totalPayout)}
           </div>
           <div className="text-[11px] text-muted">บาท ถ้าเลขถูกทั้งหมด</div>
         </div>
-        <div className="bg-paper p-3">
-          <div className="text-[11px] uppercase tracking-[.14em] text-muted">ความเสี่ยงสูงสุด</div>
-          <div className="tabnum text-[26px] font-semibold leading-tight">{money(sum.maxRisk)}</div>
+        <div className="card px-4 py-3">
+          <div className="text-[10px] uppercase tracking-[.16em] text-muted">ความเสี่ยงสูงสุด</div>
+          <div className="tabnum text-[26px] font-semibold leading-tight text-ink">
+            {money(sum.maxRisk)}
+          </div>
           <div className="text-[11px] text-muted">บาท ต่อเลขเดียว</div>
         </div>
-        <div className={`${over.length ? "bg-lot text-white" : "bg-paper"} p-3`}>
-          <div className={`text-[11px] uppercase tracking-[.14em] ${over.length ? "text-white/80" : "text-muted"}`}>
-            เกินวงเงิน
+        <div className={`card px-4 py-3 ${over.length ? "!border-lot/60 bg-lot/10" : ""}`}>
+          <div className="flex items-center justify-between gap-1">
+            <span className="text-[10px] uppercase tracking-[.16em] text-muted">เกินวงเงิน</span>
+            {over.length > 0 ? <Chip tone="red">ต้องตัดส่ง</Chip> : <Chip tone="green">ปกติ</Chip>}
           </div>
-          <div className="tabnum text-[26px] font-semibold leading-tight">{over.length}</div>
-          <div className={`text-[11px] ${over.length ? "text-white/80" : "text-muted"}`}>
-            ตัดส่ง {money(cutTotal)} บาท
+          <div
+            className={`tabnum text-[26px] font-semibold leading-tight ${
+              over.length ? "text-lot" : "text-cash"
+            }`}
+          >
+            {over.length}
           </div>
+          <div className="text-[11px] text-ink2">ตัดส่ง {money(cutTotal)} บาท</div>
         </div>
       </div>
 
-      {/* ปุ่มส่งออก */}
-      <div className="mt-3 flex flex-wrap gap-2">
+      {/* ปุ่มส่งออก & บันทึกบิล */}
+      <div className="card mt-3 flex flex-wrap items-center gap-2 p-3">
         <button
           onClick={copyText}
           disabled={!groups.length}
-          className="bg-ink px-4 py-2.5 text-[15px] font-semibold text-paper transition enabled:hover:bg-lot disabled:opacity-40"
+          className="keycap keycap-amber px-4 py-2.5 text-[14px] font-bold"
         >
           คัดลอกข้อความตัดส่ง
         </button>
         <button
           onClick={downloadCsv}
           disabled={!groups.length}
-          className="border-2 border-ink px-4 py-2.5 text-[15px] font-semibold transition enabled:hover:bg-ink enabled:hover:text-paper disabled:opacity-40"
+          className="keycap px-4 py-2.5 text-[14px] font-semibold"
         >
           ดาวน์โหลด Excel (CSV)
         </button>
-        <div className="ml-auto flex items-center gap-2">
+        <div className="flex w-full items-center gap-2 sm:ml-auto sm:w-auto">
           <input
             value={label}
             onChange={(e) => setLabel(e.target.value.slice(0, 40))}
             placeholder="ชื่อบิล เช่น ลูกค้าเจ๊มล"
-            className="w-[190px] border border-ink bg-white/70 px-3 py-2 text-[14px] outline-none focus:border-lot"
+            className="well min-w-0 flex-1 px-3 py-2 text-[14px] text-ink outline-none focus:!border-gold sm:w-[200px] sm:flex-none"
           />
           <button
             onClick={save}
             disabled={!store.entries.length}
-            className="bg-cash px-4 py-2.5 text-[15px] font-bold text-white transition enabled:hover:brightness-110 disabled:opacity-40"
+            className="keycap keycap-red shrink-0 px-4 py-2.5 text-[14px] font-bold"
           >
             บันทึกบิล
           </button>
@@ -143,79 +150,92 @@ export default function CutBoard() {
       </div>
 
       {/* ตารางความเสี่ยง */}
-      <div className="mt-6 overflow-x-auto">
-        <table className="w-full min-w-[560px] border-collapse text-[14px]">
-          <thead>
-            <tr className="border-b-2 border-ink text-left text-[11px] uppercase tracking-[.14em] text-ink2">
-              <th className="py-2 pr-2">เลข</th>
-              <th className="py-2 pr-2">ชนิด</th>
-              <th className="py-2 pr-2 text-right">ยอดรับ</th>
-              <th className="py-2 pr-2 text-right">ความเสี่ยง</th>
-              <th className="py-2 text-right">สถานะ</th>
-            </tr>
-          </thead>
-          <tbody>
-            {groups.map((g, i) => {
-              const isOver = g.risk > store.threshold;
-              const half = g.entries.some((e) => e.status === "half");
-              return (
-                <tr
-                  key={g.key}
-                  className={`anim-row border-b border-dashed border-ink/25 ${
-                    isOver ? "bg-lot/10" : i % 2 ? "bg-white/40" : ""
-                  }`}
-                  style={{ animationDelay: `${Math.min(i, 14) * 18}ms` }}
-                >
-                  <td className="tabnum py-2 pr-2 text-[24px] font-semibold">{g.number}</td>
-                  <td className="py-2 pr-2 text-[13px] text-ink2">
-                    {[...new Set(g.entries.map((e) => betLabel(e)))].join(" / ")}
-                  </td>
-                  <td className="tabnum py-2 pr-2 text-right font-semibold">{money(g.stake)}</td>
-                  <td className="tabnum py-2 pr-2 text-right font-semibold">{money(g.risk)}</td>
-                  <td className="py-2 text-right">
-                    {isOver ? (
-                      <span className="bg-lot px-2 py-1 text-[12px] font-bold text-white">
-                        ตัด {money(g.risk - store.threshold)}
-                      </span>
-                    ) : half ? (
-                      <span className="bg-[#e8b93c] px-2 py-1 text-[12px] font-bold text-ink">จ่ายครึ่ง</span>
-                    ) : (
-                      <span className="text-[12px] text-muted">ปกติ</span>
-                    )}
+      <div className="card mt-5 overflow-hidden">
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[540px] border-collapse text-[14px]">
+            <thead>
+              <tr className="border-b border-ink/12 bg-paper/45 text-left text-[11px] uppercase tracking-[.14em] text-muted">
+                <th className="px-4 py-2.5">เลข</th>
+                <th className="px-2 py-2.5">ชนิด</th>
+                <th className="px-2 py-2.5 text-right">ยอดรับ</th>
+                <th className="px-2 py-2.5 text-right">ความเสี่ยง</th>
+                <th className="px-4 py-2.5 text-right">สถานะ</th>
+              </tr>
+            </thead>
+            <tbody>
+              {groups.map((g, i) => {
+                const isOver = g.risk > store.threshold;
+                const half = g.entries.some((e) => e.status === "half");
+                return (
+                  <tr
+                    key={g.key}
+                    className={`anim-row border-b border-ink/8 last:border-b-0 ${
+                      isOver ? "bg-lot/10" : i % 2 ? "bg-white/[0.025]" : ""
+                    }`}
+                    style={{ animationDelay: `${Math.min(i, 14) * 18}ms` }}
+                  >
+                    <td className="tabnum px-4 py-2.5 text-[22px] font-semibold text-ink">
+                      {g.number}
+                    </td>
+                    <td className="px-2 py-2.5 text-[13px] text-ink2">
+                      {[...new Set(g.entries.map((e) => betLabel(e)))].join(" / ")}
+                    </td>
+                    <td className="tabnum px-2 py-2.5 text-right font-semibold text-cash">
+                      {money(g.stake)}
+                    </td>
+                    <td className="tabnum px-2 py-2.5 text-right font-semibold text-ink">
+                      {money(g.risk)}
+                    </td>
+                    <td className="px-4 py-2.5 text-right">
+                      {isOver ? (
+                        <Chip tone="red">ตัด {money(g.risk - store.threshold)}</Chip>
+                      ) : half ? (
+                        <Chip tone="amber">จ่ายครึ่ง</Chip>
+                      ) : (
+                        <Chip tone="green">ปกติ</Chip>
+                      )}
+                    </td>
+                  </tr>
+                );
+              })}
+              {!groups.length && (
+                <tr>
+                  <td colSpan={5} className="px-4 py-10 text-center text-[14px] text-muted">
+                    ยังไม่มีรายการ — ไปคีย์ที่แท็บแรกหรือวางข้อความจากแชท
                   </td>
                 </tr>
-              );
-            })}
-            {!groups.length && (
-              <tr>
-                <td colSpan={5} className="py-8 text-center text-muted">
-                  ยังไม่มีรายการ — ไปคีย์ที่แท็บแรกหรือวางข้อความจากแชท
-                </td>
-              </tr>
-            )}
-          </tbody>
-        </table>
+              )}
+            </tbody>
+          </table>
+        </div>
       </div>
 
       {/* บิลที่บันทึกไว้ */}
-      <div className="mt-8">
-        <h3 className="mb-2 text-[13px] font-semibold uppercase tracking-[.18em] text-ink2">
-          บิลที่บันทึกไว้ ({store.bills.length})
-        </h3>
+      <div className="mt-7">
+        <div className="mb-2.5 flex items-center gap-2">
+          <h3 className="text-[12px] font-semibold uppercase tracking-[.18em] text-ink2">
+            บิลที่บันทึกไว้
+          </h3>
+          <Chip tone="mute">{store.bills.length} บิล</Chip>
+        </div>
         {store.bills.length === 0 ? (
-          <div className="border border-dashed border-ink/40 px-4 py-5 text-center text-[14px] text-muted">
+          <div className="card px-5 py-8 text-center text-[14px] text-muted">
             ยังไม่มีบิลที่บันทึก — กด “บันทึกบิล” เพื่อเก็บไว้ดูย้อนหลัง
           </div>
         ) : (
-          <ul className="border border-ink/30 bg-white/50">
+          <ul className="space-y-2">
             {store.bills.map((b) => (
-              <li key={b.id} className="flex items-center gap-3 border-b border-dashed border-ink/20 px-3 py-2 last:border-b-0">
-                <span className="min-w-0 flex-1 truncate text-[15px] font-semibold">{b.label}</span>
-                <span className="tabnum text-[12px] text-muted">{b.day}</span>
-                <span className="tabnum text-[15px] font-semibold text-cash">{money(b.totalStake)}</span>
+              <li key={b.id} className="card flex items-center gap-3 px-4 py-3">
+                <span className="min-w-0 flex-1 truncate text-[15px] font-semibold text-ink">
+                  {b.label}
+                </span>
+                <Chip tone="mute">{b.day}</Chip>
+                <span className="tabnum text-[16px] font-semibold text-cash">
+                  {money(b.totalStake)}
+                </span>
                 <button
                   onClick={() => store.deleteBill(b.id)}
-                  className="border border-ink/40 px-2 py-1 text-[13px] font-bold transition hover:bg-lot hover:text-white"
+                  className="keycap px-3 py-1 text-[12px] font-semibold hover:!border-lot/60 hover:!text-[#ff9aab]"
                 >
                   ลบ
                 </button>

@@ -11,7 +11,7 @@ import {
   type Entry,
 } from "@/lib/lotto";
 import { useStore } from "@/lib/store";
-import { SectionHead, useToast } from "./ui";
+import { Chip, SectionHead, useToast } from "./ui";
 
 interface SlipData {
   entries: Entry[];
@@ -252,11 +252,11 @@ export default function SlipMaker() {
     <div>
       <SectionHead no="๕" title="สร้างสลิปยืนยันยอด" sub="กดแชร์กลับไปในแชทได้ทันที" />
 
-      <div className="mb-3 flex flex-wrap items-center gap-2">
+      <div className="card mb-4 flex flex-wrap items-center gap-2 p-3">
         <select
           value={source}
           onChange={(e) => setSource(e.target.value)}
-          className="border-2 border-ink bg-white/70 px-3 py-2.5 text-[15px] font-semibold outline-none focus:border-lot"
+          className="well min-w-[200px] flex-1 px-3.5 py-2.5 text-[14px] font-semibold text-ink outline-none focus:!border-gold sm:flex-none"
         >
           <option value="current">รายการสด (ยังไม่บันทึก)</option>
           {store.bills.map((b) => (
@@ -265,35 +265,41 @@ export default function SlipMaker() {
             </option>
           ))}
         </select>
-        <button
-          onClick={() => setTick((t) => t + 1)}
-          className="border border-ink px-3 py-2.5 text-[14px] font-semibold transition hover:bg-ink hover:text-paper"
-        >
-          วาดใหม่
-        </button>
-        <button
-          onClick={download}
-          disabled={!entries.length}
-          className="bg-ink px-4 py-2.5 text-[15px] font-semibold text-paper transition enabled:hover:bg-lot disabled:opacity-40"
-        >
-          ดาวน์โหลด PNG
-        </button>
-        <button
-          onClick={share}
-          disabled={!entries.length}
-          className="bg-lot px-4 py-2.5 text-[15px] font-bold text-white transition enabled:hover:bg-lotdark disabled:opacity-40"
-        >
-          แชร์รูปสลิป
-        </button>
+        <Chip tone={entries.length ? "green" : "mute"}>{entries.length} รายการ</Chip>
+        <div className="flex flex-wrap items-center gap-2 sm:ml-auto">
+          <button
+            onClick={() => setTick((t) => t + 1)}
+            className="keycap px-3.5 py-2.5 text-[14px] font-semibold"
+          >
+            วาดใหม่
+          </button>
+          <button
+            onClick={download}
+            disabled={!entries.length}
+            className="keycap keycap-amber px-4 py-2.5 text-[14px] font-bold"
+          >
+            ดาวน์โหลด PNG
+          </button>
+          <button
+            onClick={share}
+            disabled={!entries.length}
+            className="keycap keycap-red px-4 py-2.5 text-[14px] font-bold"
+          >
+            แชร์รูปสลิป
+          </button>
+        </div>
       </div>
 
       {!entries.length ? (
-        <div className="border-2 border-dashed border-ink/40 px-4 py-12 text-center text-[15px] text-muted">
-          ยังไม่มีรายการในบิลนี้ — คีย์เลขหรือวางจากแชทก่อน แล้วสลิปจะถูกวาดให้อัตโนมัติ
+        <div className="card px-5 py-12 text-center">
+          <div className="display text-[20px] text-ink">ยังไม่มีรายการในบิลนี้</div>
+          <p className="mx-auto mt-2 max-w-[420px] text-[14px] leading-relaxed text-muted">
+            คีย์เลขหรือวางจากแชทก่อน แล้วสลิปจะถูกวาดให้อัตโนมัติ
+          </p>
         </div>
       ) : (
-        <div className="mx-auto max-w-[520px] border-2 border-ink bg-paper p-2 shadow-[8px_8px_0_rgba(23,20,15,.18)]">
-          <div className="anim-stamp origin-center">
+        <div className="card mx-auto max-w-[520px] p-3">
+          <div className="anim-stamp origin-center overflow-hidden rounded-lg shadow-[0_14px_30px_-10px_rgba(0,0,0,0.65)]">
             <canvas ref={canvasRef} className="block w-full" />
           </div>
         </div>

@@ -17,6 +17,7 @@
 }
 
 html {
+  color-scheme: dark;
   -webkit-text-size-adjust: 100%;
 }
 
@@ -36,7 +37,11 @@ textarea,
 select {
   background-color: rgba(255, 255, 255, 0.06);
   color: #ece6d4;
-  border-color: rgba(236, 230, 212, 0.25);
+  border-color: rgba(236, 230, 212, 0.2);
+}
+select option {
+  background-color: #132920;
+  color: #ece6d4;
 }
 input::placeholder,
 textarea::placeholder {
@@ -112,9 +117,16 @@ textarea::placeholder {
   color: #ece6d4;
   transition: transform 90ms ease, filter 90ms ease;
 }
-.keycap:active {
+.keycap:not(:disabled):hover {
+  filter: brightness(1.08);
+}
+.keycap:not(:disabled):active {
   transform: translateY(1px) scale(0.965);
   filter: brightness(1.35);
+}
+.keycap:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
 }
 .keycap-red {
   background: linear-gradient(180deg, #e8405b 0%, #c8102e 100%);

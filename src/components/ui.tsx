@@ -72,10 +72,15 @@ export function SectionHead({
   sub?: string;
 }) {
   return (
-    <div className="mb-4 flex items-end gap-3 border-b-2 border-ink pb-2">
-      <span className="tabnum text-[13px] font-semibold text-lot">{no}</span>
-      <h2 className="display text-[25px] leading-none">{title}</h2>
-      {sub && <span className="ml-auto hidden text-[12px] text-muted sm:block">{sub}</span>}
+    <div className="mb-4">
+      <div className="flex flex-wrap items-center gap-2.5 pb-2.5">
+        <span className="tabnum inline-flex h-6 min-w-6 items-center justify-center rounded-full border border-gold/40 bg-gold/15 px-2 text-[12px] font-semibold text-gold">
+          {no}
+        </span>
+        <h2 className="display text-[23px] leading-tight text-ink">{title}</h2>
+        {sub && <span className="w-full text-[12px] text-muted sm:ml-auto sm:w-auto">{sub}</span>}
+      </div>
+      <div className="gold-line opacity-70" />
     </div>
   );
 }
