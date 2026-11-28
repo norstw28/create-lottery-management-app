@@ -1,0 +1,76 @@
+name: Build Android APK
+
+on:
+  workflow_dispatch:
+    inputs:
+      app_url:
+        description: 'URL ของเว็บที่ deploy แล้ว (เช่น https://xxx.vercel.app)'
+        required: true
+        default: 'https://create-lottery-management-app.vercel.app'
+        type: string
+  push:
+    branches: [ui-redesign]
+    paths:
+      - '.github/workflows/build-apk.yml'
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    env:
+      APP_URL: ${{ inputs.app_url || vars.APP_URL || 'https://create-lottery-management-app.vercel.app' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Create Capacitor shell
+        run: |
+          mkdir -p apk-shell && cd apk-shell
+          npm init -y
+          npm install @capacitor/core @capacitor/cli @capacitor/android
+          mkdir www
+          echo '<!doctype html><title>Lotto Mobile</title>' > www/index.html
+          cat > capacitor.config.json <<EOF
+          {
+            "appId": "com.rangsiman.lottomobile",
+            "appName": "Lotto Mobile",
+            "webDir": "www",
+            "backgroundColor": "#0b1712",
+            "server": { "url": "$APP_URL", "cleartext": false }
+          }
+          EOF
+          npx cap add android
+          npx cap sync android
+
+      - name: Show and verify embedded URL
+        run: |
+          CFG=apk-shell/android/app/src/main/assets/capacitor.config.json
+          echo "APP_URL = $APP_URL"
+          echo "----- $CFG -----"
+          cat "$CFG"
+          echo
+          {
+            echo '### โดเมนที่ฝังใน APK'
+            echo "\`$APP_URL\`"
+          } >> "$GITHUB_STEP_SUMMARY"
+          grep -q "$APP_URL" "$CFG" || { echo "::error::URL in APK config does not match APP_URL"; exit 1; }
+
+      - name: Build debug APK
+        working-directory: apk-shell/android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: lotto-mobile-apk
+          path: apk-shell/android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
