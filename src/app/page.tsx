@@ -140,6 +140,8 @@ function Ledger() {
             <div className='mt-1.5'>
               {sum.overCount ? (
                 <Chip tone='red'>เกินวงเงิน {sum.overCount} เลข · ต้องตัดส่ง</Chip>
+              ) : pct >= 0.8 ? (
+                <Chip tone='amber'>ใกล้เต็มวงเงิน</Chip>
               ) : (
                 <Chip tone='green'>อยู่ในวงเงิน</Chip>
               )}
@@ -291,7 +293,13 @@ function Shell() {
         <div className='gold-line opacity-60' />
       </header>
 
-      <main className={`px-4 pt-4 sm:px-6 ${showKey ? 'keypad-pad' : 'pb-36'}`}>
+      <main
+        className={`px-4 pt-4 sm:px-6 ${
+          showKey
+            ? 'pb-[270px] [[data-kd=open]_&]:pb-[min(680px,94vh)] lg:pb-[120px] lg:[[data-kd=open]_&]:pb-[120px]'
+            : 'pb-40'
+        }`}
+      >
         {guide ? (
           <Guide />
         ) : tab === 'key' ? (

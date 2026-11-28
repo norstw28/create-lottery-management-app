@@ -27,10 +27,10 @@ export function useToast() {
 }
 
 const TONE: Record<Tone, { bg: string; fg: string }> = {
-  ok: { bg: "#1f6b4a", fg: "#f3ede1" },
-  warn: { bg: "#e8b93c", fg: "#17140f" },
+  ok: { bg: "#1f6b45", fg: "#ece6d4" },
+  warn: { bg: "#c9a24a", fg: "#10201a" },
   err: { bg: "#c8102e", fg: "#ffffff" },
-  info: { bg: "#17140f", fg: "#f3ede1" },
+  info: { bg: "#17382b", fg: "#ece6d4" },
 };
 
 export function ToastProvider({ children }: { children: ReactNode }) {
@@ -52,7 +52,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
         <div
           key={msg.id}
           role="status"
-          className="anim-toast fixed left-1/2 top-3 z-[70] w-[min(92vw,520px)] -translate-x-1/2 px-4 py-3 text-center text-[15px] font-semibold shadow-[0_10px_30px_rgba(23,20,15,.35)]"
+          className="anim-toast fixed left-1/2 top-3 z-[70] w-[min(92vw,520px)] -translate-x-1/2 rounded-2xl px-4 py-3 text-center text-[15px] font-semibold shadow-[0_10px_30px_rgba(0,0,0,.5)]"
           style={{ background: TONE[msg.tone].bg, color: TONE[msg.tone].fg }}
         >
           {msg.text}
@@ -89,13 +89,13 @@ export function Chip({
 }) {
   const map = {
     ink: "bg-ink text-paper",
-    red: "bg-lot text-white",
-    green: "bg-cash text-white",
-    amber: "bg-[#e8b93c] text-ink",
-    mute: "bg-paper3 text-ink2",
+    red: "border border-lot/50 bg-lot/20 text-[#ff9aab]",
+    green: "border border-cash/40 bg-cash/15 text-cash",
+    amber: "border border-gold/40 bg-gold/20 text-gold",
+    mute: "border border-ink/15 bg-white/5 text-ink2",
   } as const;
   return (
-    <span className={`inline-block px-1.5 py-0.5 text-[11px] font-semibold leading-tight ${map[tone]}`}>
+    <span className={`inline-block rounded-full px-2 py-0.5 text-[11px] font-semibold leading-tight ${map[tone]}`}>
       {children}
     </span>
   );

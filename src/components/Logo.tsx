@@ -13,13 +13,13 @@ export function LogoMark({ size = 36 }: { size?: number }) {
 
 export function Logo({ compact = false }: { compact?: boolean }) {
   return (
-    <div className="flex items-center gap-2.5">
-      <LogoMark size={compact ? 30 : 38} />
+    <div className="flex items-center gap-3">
+      <LogoMark size={compact ? 36 : 48} />
       <div className="leading-none">
-        <div className="text-[13px] font-light uppercase tracking-[.34em] text-[#5fc08f]">Lotto Mobile</div>
+        <div className="text-[14px] font-light uppercase tracking-[.32em] text-[#5fc08f]">Lotto Mobile</div>
         <div
           className={`logo-script text-[#c9a24a] transition-all duration-300 ${
-            compact ? "max-h-0 overflow-hidden opacity-0" : "mt-0.5 max-h-8 text-[19px] opacity-100"
+            compact ? "max-h-0 overflow-hidden opacity-0" : "mt-0.5 max-h-9 text-[22px] opacity-100"
           }`}
         >
           Rangsiman&apos;S.
