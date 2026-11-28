@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import { parseChat, toEntries } from "@/lib/parse";
 import { betLabel, findRule } from "@/lib/lotto";
 import { useStore } from "@/lib/store";
-import { SectionHead, useToast } from "./ui";
+import { Chip, SectionHead, useToast } from "./ui";
 
 const SAMPLE = `ลูกค้าสั่งค่ะพี่
 3 ตัว บน 456 = 500
@@ -66,96 +66,106 @@ export default function ChatPaste() {
     <div>
       <SectionHead no="๒" title="ดูดข้อความจากแชท" sub="วางจาก LINE / Messenger แล้วระบบแยกเลขกับราคาให้" />
 
-      <div className="mb-3 flex flex-wrap gap-2">
-        <button
-          onClick={readClipboard}
-          className="bg-ink px-4 py-2.5 text-[15px] font-semibold text-paper transition hover:bg-lot"
-        >
-          วางจากคลิปบอร์ด
-        </button>
-        <button
-          onClick={() => setText(SAMPLE)}
-          className="border border-ink px-4 py-2.5 text-[15px] font-semibold transition hover:bg-ink hover:text-paper"
-        >
-          ลองด้วยข้อความตัวอย่าง
-        </button>
-        {text && (
+      <div className="card p-3.5 sm:p-4">
+        <div className="mb-3 flex flex-wrap gap-2">
           <button
-            onClick={() => setText("")}
-            className="px-3 py-2.5 text-[15px] font-semibold text-muted underline decoration-dotted"
+            onClick={readClipboard}
+            className="keycap keycap-amber px-4 py-2 text-[14px] font-bold"
           >
-            ล้าง
+            วางจากคลิปบอร์ด
           </button>
+          <button
+            onClick={() => setText(SAMPLE)}
+            className="keycap px-4 py-2 text-[14px] font-semibold"
+          >
+            ลองด้วยข้อความตัวอย่าง
+          </button>
+          {text && (
+            <button
+              onClick={() => setText("")}
+              className="keycap ml-auto px-3.5 py-2 text-[14px] font-semibold text-ink2"
+            >
+              ล้างข้อความ
+            </button>
+          )}
+        </div>
+
+        <textarea
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          placeholder={"วางข้อความลูกค้าที่นี่ เช่น\n2 ตัว ล่าง 89 200\n3 ตัว บน 456 = 500"}
+          className="well min-h-[172px] w-full resize-y px-3.5 py-3 text-[16px] leading-relaxed text-ink outline-none focus:!border-gold"
+        />
+
+        {!result && (
+          <p className="mt-3 text-[13px] leading-relaxed text-muted">
+            รองรับ: <b className="text-ink2">2 ตัว / 3 ตัว / เต็ง / โต๊ด / บน / ล่าง / วิ่ง / รูดหน้า-หลัง</b>,
+            ราคาหลัง <code className="tabnum rounded bg-white/10 px-1.5 py-0.5 text-ink">=</code> หรือต่อท้ายด้วย
+            “บาท”, เลขไทย ๐–๙, คอมมา 1,000, และหลายรายการคั่นด้วย{" "}
+            <code className="tabnum rounded bg-white/10 px-1.5 py-0.5 text-ink">/</code>
+          </p>
         )}
       </div>
 
-      <textarea
-        value={text}
-        onChange={(e) => setText(e.target.value)}
-        placeholder={"วางข้อความลูกค้าที่นี่ เช่น\n2 ตัว ล่าง 89 200\n3 ตัว บน 456 = 500"}
-        className="min-h-[168px] w-full resize-y border-2 border-ink bg-white/70 p-3 text-[16px] leading-relaxed outline-none placeholder:text-muted focus:border-lot"
-      />
-
-      {!result && (
-        <p className="mt-3 text-[13px] text-muted">
-          รองรับ: <b className="text-ink2">2 ตัว / 3 ตัว / เต็ง / โต๊ด / บน / ล่าง / วิ่ง / รูดหน้า-หลัง</b>,
-          ราคาหลัง <code className="tabnum">=</code> หรือต่อท้ายด้วย “บาท”, เลขไทย ๐–๙, คอมมา 1,000,
-          และหลายรายการคั่นด้วย <code>/</code>
-        </p>
-      )}
-
       {result && (
-        <div className="mt-5 border-t-2 border-ink pt-3">
-          <div className="mb-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px]">
-            <span className="font-semibold">
-              อ่านได้ <b className="tabnum text-lot text-[17px]">{checked.length}</b> รายการ
+        <div className="mt-5">
+          <div className="gold-line mb-4" />
+          <div className="mb-2.5 flex flex-wrap items-center gap-2 text-[13px]">
+            <Chip tone={checked.length > 0 ? "green" : "mute"}>อ่านได้ {checked.length} รายการ</Chip>
+            {result.skipped.length > 0 && (
+              <Chip tone="mute">ข้าม {result.skipped.length} บรรทัดที่ไม่พบราคา</Chip>
+            )}
+            <span className="ml-auto tabnum text-[14px] font-semibold text-cash">
+              รวมยอดรับ {total.toLocaleString("en-US")} บาท
             </span>
-            <span className="text-muted">ข้าม {result.skipped.length} บรรทัดที่ไม่พบราคา</span>
-            <span className="ml-auto tabnum font-semibold text-cash">รวมยอดรับ {total.toLocaleString("en-US")} บาท</span>
           </div>
 
-          <div className="max-h-[46vh] overflow-y-auto border border-ink/25 bg-white/50">
+          <div className="card max-h-[46vh] divide-y divide-ink/10 overflow-y-auto">
             {checked.map((c, i) => (
               <div
                 key={`${c.bet.number}-${c.bet.pos}-${c.bet.play}-${i}`}
-                className={`anim-row flex items-center gap-3 border-b border-dashed border-ink/20 px-3 py-2 ${
-                  c.closed ? "bg-lot/10" : i % 2 ? "bg-paper2/50" : ""
+                className={`anim-row flex items-center gap-3 px-4 py-2.5 ${
+                  c.closed ? "bg-lot/10" : i % 2 ? "bg-white/[0.02]" : ""
                 }`}
                 style={{ animationDelay: `${Math.min(i, 12) * 22}ms` }}
               >
                 <span
-                  className={`tabnum w-[62px] shrink-0 text-[24px] font-semibold leading-none ${
+                  className={`tabnum w-[58px] shrink-0 text-[22px] font-semibold leading-none ${
                     c.closed ? "text-lot line-through" : "text-ink"
                   }`}
                 >
                   {c.bet.number}
                 </span>
-                <span className="min-w-0 flex-1 text-[13px] text-ink2">
-                  {betLabel(c.bet)}
+                <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5 text-[13px] text-ink2">
+                  <span>{betLabel(c.bet)}</span>
                   {c.rule && (
-                    <b className={`ml-2 ${c.closed ? "text-lot" : "text-[#9a7b12]"}`}>
+                    <Chip tone={c.closed ? "red" : "amber"}>
                       {c.closed ? "ปิดรับ" : c.rule.rate ? `เรท ${c.rule.rate}` : "จ่ายครึ่ง"}
-                    </b>
+                    </Chip>
                   )}
-                </span>
-                <span className="tabnum shrink-0 text-[16px] font-semibold">
+                </div>
+                <span
+                  className={`tabnum shrink-0 text-[16px] font-semibold ${
+                    c.closed ? "text-muted line-through" : "text-cash"
+                  }`}
+                >
                   {c.bet.stake.toLocaleString("en-US")}
                 </span>
                 <span className="shrink-0 text-[11px] text-muted">บาท</span>
               </div>
             ))}
             {checked.length === 0 && (
-              <div className="px-3 py-6 text-center text-[14px] text-muted">
+              <div className="px-4 py-8 text-center text-[14px] text-muted">
                 ยังไม่พบเลขในข้อความ — ตรวจว่ามีตัวเลขและราคาคู่กัน
               </div>
             )}
           </div>
 
           {rejected.length > 0 && (
-            <p className="mt-2 border-l-4 border-lot bg-lot/10 px-3 py-2 text-[13px]">
-              <b className="text-lot">ระบบปฏิเสธ {rejected.length} รายการ</b> ที่เป็นเลขอั้น/ปิดรับ (
+            <div className="mt-3 rounded-xl border border-lot/40 bg-lot/15 px-3.5 py-2.5 text-[13px] leading-relaxed text-ink">
+              <b className="text-[#ff9aab]">ระบบปฏิเสธ {rejected.length} รายการ</b> ที่เป็นเลขอั้น/ปิดรับ (
               {rejected.map((r) => r.bet.number).join(", ")}) จะไม่ถูกเพิ่มลงบิล
-            </p>
+            </div>
           )}
           {result.skipped.length > 0 && (
             <p className="mt-2 text-[12px] text-muted">
@@ -166,7 +176,7 @@ export default function ChatPaste() {
           <button
             onClick={commit}
             disabled={!accepted.length}
-            className="mt-4 w-full bg-lot px-4 py-3.5 text-[17px] font-bold text-white transition enabled:hover:bg-lotdark disabled:cursor-not-allowed disabled:bg-muted"
+            className="keycap keycap-red mt-4 w-full py-3.5 text-[16px] font-bold"
           >
             เพิ่ม {accepted.length} รายการเข้าบิล (รวม {total.toLocaleString("en-US")} บาท)
           </button>
