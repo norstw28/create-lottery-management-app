@@ -8,8 +8,21 @@ on:
         required: true
         default: 'https://create-lottery-management-app.vercel.app'
         type: string
+      build_type:
+        description: 'ประเภทไฟล์ APK (release ต้องตั้งค่า Keystore Secrets ครบ 4 ตัว)'
+        required: true
+        default: 'release'
+        type: choice
+        options:
+          - release
+          - debug
+      version_name:
+        description: 'เลขเวอร์ชันแอป (เช่น 1.0.0)'
+        required: false
+        default: '1.0.0'
+        type: string
   push:
-    branches: [ui-redesign]
+    branches: [main, ui-redesign]
     paths:
       - '.github/workflows/build-apk.yml'
 
@@ -18,6 +31,8 @@ jobs:
     runs-on: ubuntu-latest
     env:
       APP_URL: ${{ inputs.app_url || vars.APP_URL || 'https://create-lottery-management-app.vercel.app' }}
+      VERSION_CODE: ${{ github.run_number }}
+      VERSION_NAME: ${{ inputs.version_name || '1.0.0' }}
     steps:
       - uses: actions/checkout@v4
 
@@ -29,6 +44,24 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
+
+      - name: Verify signing secrets
+        if: ${{ inputs.build_type != 'debug' }}
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          missing=""
+          [ -z "$ANDROID_KEYSTORE_BASE64" ] && missing="$missing ANDROID_KEYSTORE_BASE64"
+          [ -z "$ANDROID_KEYSTORE_PASSWORD" ] && missing="$missing ANDROID_KEYSTORE_PASSWORD"
+          [ -z "$ANDROID_KEY_ALIAS" ] && missing="$missing ANDROID_KEY_ALIAS"
+          [ -z "$ANDROID_KEY_PASSWORD" ] && missing="$missing ANDROID_KEY_PASSWORD"
+          if [ -n "$missing" ]; then
+            echo "::error::ยังไม่ได้ตั้งค่า GitHub Secrets ต่อไปนี้:$missing"
+            exit 1
+          fi
 
       - name: Create Capacitor shell
         run: |
@@ -49,6 +82,13 @@ jobs:
           npx cap add android
           npx cap sync android
 
+      - name: Set Android versionCode and versionName
+        run: |
+          GRADLE_FILE=apk-shell/android/app/build.gradle
+          sed -i "s/versionCode [0-9]\+/versionCode $VERSION_CODE/" "$GRADLE_FILE"
+          sed -i "s/versionName \".*\"/versionName \"$VERSION_NAME\"/" "$GRADLE_FILE"
+          grep -E "versionCode|versionName" "$GRADLE_FILE"
+
       - name: Show and verify embedded URL
         run: |
           CFG=apk-shell/android/app/src/main/assets/capacitor.config.json
@@ -59,18 +99,48 @@ jobs:
           {
             echo '### โดเมนที่ฝังใน APK'
             echo "\`$APP_URL\`"
+            echo '### เวอร์ชันแอป'
+            echo "\`$VERSION_NAME ($VERSION_CODE)\`"
           } >> "$GITHUB_STEP_SUMMARY"
           grep -q "$APP_URL" "$CFG" || { echo "::error::URL in APK config does not match APP_URL"; exit 1; }
 
+      - name: Build unsigned release APK
+        if: ${{ inputs.build_type != 'debug' }}
+        working-directory: apk-shell/android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleRelease --no-daemon
+
+      - name: Sign Release APK
+        if: ${{ inputs.build_type != 'debug' }}
+        id: sign_app
+        uses: r0adkll/sign-android-release@v1
+        with:
+          releaseDirectory: apk-shell/android/app/build/outputs/apk/release
+          signingKeyBase64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          alias: ${{ secrets.ANDROID_KEY_ALIAS }}
+          keyStorePassword: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          keyPassword: ${{ secrets.ANDROID_KEY_PASSWORD }}
+
+      - name: Upload signed release APK
+        if: ${{ inputs.build_type != 'debug' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: lotto-mobile-release-apk
+          path: ${{ steps.sign_app.outputs.signedReleaseFile }}
+          if-no-files-found: error
+
       - name: Build debug APK
+        if: ${{ inputs.build_type == 'debug' }}
         working-directory: apk-shell/android
         run: |
           chmod +x gradlew
           ./gradlew assembleDebug --no-daemon
 
-      - name: Upload APK
+      - name: Upload debug APK
+        if: ${{ inputs.build_type == 'debug' }}
         uses: actions/upload-artifact@v4
         with:
-          name: lotto-mobile-apk
+          name: lotto-mobile-debug-apk
           path: apk-shell/android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
