@@ -65,21 +65,85 @@ jobs:
 
       - name: Create Capacitor shell
         run: |
-          mkdir -p apk-shell && cd apk-shell
+          mkdir -p apk-shell/www apk-shell/assets && cd apk-shell
           npm init -y
-          npm install @capacitor/core @capacitor/cli @capacitor/android
-          mkdir www
-          echo '<!doctype html><title>Lotto Mobile</title>' > www/index.html
+          npm install @capacitor/core @capacitor/cli @capacitor/android @capacitor/status-bar @capacitor/splash-screen
+          npm install -D @capacitor/assets sharp
+          cat > www/index.html <<EOF
+          <!doctype html>
+          <html lang="th">
+            <head>
+              <meta charset="utf-8" />
+              <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+              <title>Lotto Mobile</title>
+              <style>
+                body{margin:0;min-height:100vh;display:grid;place-items:center;background:#0b1712;color:#ece6d4;font-family:system-ui,-apple-system,sans-serif;text-align:center;padding:24px}
+                .card{max-width:340px;padding:28px 22px;border-radius:18px;background:#132920;border:1px solid rgba(201,162,74,.35)}
+                h1{margin:0 0 8px;font-size:20px;color:#c9a24a}
+                p{margin:0 0 20px;font-size:14px;color:#8aa297;line-height:1.6}
+                a{display:inline-block;padding:12px 22px;border-radius:12px;background:#c9a24a;color:#0b1712;font-weight:700;text-decoration:none}
+              </style>
+            </head>
+            <body>
+              <div class="card">
+                <h1>ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์ได้</h1>
+                <p>กรุณาตรวจสอบอินเทอร์เน็ตแล้วลองเชื่อมต่อใหม่อีกครั้ง</p>
+                <a href="$APP_URL">ลองเชื่อมต่อใหม่</a>
+              </div>
+            </body>
+          </html>
+          EOF
           cat > capacitor.config.json <<EOF
           {
             "appId": "com.rangsiman.lottomobile",
             "appName": "Lotto Mobile",
             "webDir": "www",
             "backgroundColor": "#0b1712",
-            "server": { "url": "$APP_URL", "cleartext": false }
+            "server": {
+              "url": "$APP_URL",
+              "cleartext": false,
+              "errorPath": "index.html"
+            },
+            "plugins": {
+              "StatusBar": {
+                "overlaysWebView": false,
+                "style": "DARK",
+                "backgroundColor": "#0b1712"
+              },
+              "SplashScreen": {
+                "backgroundColor": "#0b1712",
+                "launchShowDuration": 1200,
+                "launchAutoHide": true,
+                "showSpinner": false
+              }
+            }
           }
           EOF
           npx cap add android
+
+      - name: Generate Android icons and splash screen
+        working-directory: apk-shell
+        run: |
+          node -e '
+            const sharp = require("sharp");
+            (async () => {
+              const svg = "../public/icon.svg";
+              await sharp(svg).resize(1024, 1024).png().toFile("assets/icon-only.png");
+              await sharp(svg).resize(1024, 1024).png().toFile("assets/icon-foreground.png");
+              const logo = await sharp(svg).resize(720, 720).png().toBuffer();
+              await sharp({
+                create: { width: 2732, height: 2732, channels: 4, background: "#0b1712" }
+              }).composite([{ input: logo, gravity: "center" }]).png().toFile("assets/splash.png");
+              await sharp({
+                create: { width: 2732, height: 2732, channels: 4, background: "#0b1712" }
+              }).composite([{ input: logo, gravity: "center" }]).png().toFile("assets/splash-dark.png");
+            })();
+          '
+          npx capacitor-assets generate --android \
+            --iconBackgroundColor '#0b1712' \
+            --iconBackgroundColorDark '#0b1712' \
+            --splashBackgroundColor '#0b1712' \
+            --splashBackgroundColorDark '#0b1712'
           npx cap sync android
 
       - name: Set Android versionCode and versionName

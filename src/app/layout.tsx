@@ -8,15 +8,16 @@ export const metadata: Metadata = {
     "โปรแกรมตัดหวยสำหรับเจ้ามือ: คีย์เลขเร็ว, ดูดข้อความจากแชท, เลขอั้น/จ่ายครึ่ง, ตัดยอดส่งเจ้ามือใหญ่, สร้างสลิปยืนยันยอด",
   manifest: "/manifest.webmanifest",
   icons: { icon: "/icon.svg" },
-  appleWebApp: { capable: true, statusBarStyle: "default", title: "ตัดหวย" },
+  appleWebApp: { capable: true, statusBarStyle: "black-translucent", title: "ตัดหวย" },
 };
 
 export const viewport: Viewport = {
-  themeColor: "#17140f",
+  themeColor: "#0b1712",
   width: "device-width",
   initialScale: 1,
   maximumScale: 1,
   userScalable: false,
+  viewportFit: "cover",
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {

@@ -19,6 +19,7 @@
 html {
   color-scheme: dark;
   -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
 }
 
 body {
@@ -30,6 +31,8 @@ body {
   color: #ece6d4;
   font-family: var(--font-sans);
   overscroll-behavior-y: none;
+  padding-top: env(safe-area-inset-top);
+  padding-bottom: env(safe-area-inset-bottom);
 }
 
 input,
