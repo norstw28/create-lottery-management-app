@@ -9,28 +9,30 @@ type Digits = 1 | 2 | 3;
 
 const QUICK = [10, 20, 50, 100, 500, 1000];
 
-function Toggle({
+function Segmented({
+  label,
   value,
   options,
   onChange,
-  label,
 }: {
+  label: string;
   value: string;
   options: { v: string; t: string }[];
   onChange: (v: string) => void;
-  label: string;
 }) {
   return (
-    <div className='flex min-w-0 items-center gap-1.5'>
-      <span className='shrink-0 text-[10px] uppercase tracking-[.16em] text-muted'>{label}</span>
-      <div className='flex min-w-0 gap-1'>
+    <div className="min-w-0">
+      <div className="mb-1 text-[10px] font-semibold uppercase tracking-[.14em] text-muted">
+        {label}
+      </div>
+      <div className="segmented flex gap-1">
         {options.map((o) => (
           <button
             key={o.v}
+            type="button"
+            data-active={value === o.v}
             onClick={() => onChange(o.v)}
-            className={`keycap px-2.5 py-1 text-[13px] font-semibold ${
-              value === o.v ? '!border-gold !bg-none !bg-[#b08d3c] !text-[#10201a]' : ''
-            }`}
+            className="min-w-0 flex-1 whitespace-nowrap px-2"
           >
             {o.t}
           </button>
@@ -50,27 +52,37 @@ export default function KeyDock() {
   const [amt, setAmt] = useState('');
   const [focus, setFocus] = useState<'num' | 'amt'>('num');
   const [shake, setShake] = useState(0);
-  const [open, setOpen] = useState(true);
+  const [open, setOpen] = useState(false);
 
   useEffect(() => {
     try {
-      if (localStorage.getItem('kd-open') === '0') setOpen(false);
+      const saved = localStorage.getItem('kd-open');
+      if (saved === '1') setOpen(true);
     } catch {}
   }, []);
 
   useEffect(() => {
     document.body.dataset.kd = open ? 'open' : 'closed';
+    const syncOverflow = () => {
+      document.body.style.overflow =
+        open && window.matchMedia('(max-width: 1023px)').matches ? 'hidden' : '';
+    };
+    syncOverflow();
+    window.addEventListener('resize', syncOverflow);
     return () => {
+      window.removeEventListener('resize', syncOverflow);
+      document.body.style.overflow = '';
       delete document.body.dataset.kd;
     };
   }, [open]);
 
-  const toggle = () => {
+  const toggle = (next?: boolean) => {
     setOpen((o) => {
+      const value = next ?? !o;
       try {
-        localStorage.setItem('kd-open', o ? '0' : '1');
+        localStorage.setItem('kd-open', value ? '1' : '0');
       } catch {}
-      return !o;
+      return value;
     });
   };
 
@@ -80,7 +92,7 @@ export default function KeyDock() {
   const changeDigits = (d: Digits) => {
     setDigits(d);
     setNum((n) => n.slice(0, d));
-    if (d !== 3) setPlay('straight');
+    if (d === 1) setPlay('straight');
   };
 
   const press = (d: string) => {
@@ -113,7 +125,7 @@ export default function KeyDock() {
       setShake((s) => s + 1);
       show(`กรอกเลขให้ครบ ${digits} หลัก`, 'warn');
       setFocus('num');
-      if (!open) toggle();
+      if (!open) toggle(true);
       return;
     }
     const stake = parseInt(amt || '0', 10);
@@ -121,7 +133,7 @@ export default function KeyDock() {
       setShake((s) => s + 1);
       show('กรอกยอดเงินก่อนบันทึก', 'warn');
       setFocus('amt');
-      if (!open) toggle();
+      if (!open) toggle(true);
       return;
     }
     const found = findRule(store.rules, num);
@@ -159,7 +171,7 @@ export default function KeyDock() {
   useEffect(() => {
     const h = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement | null;
-      if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA')) return;
+      if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT')) return;
       if (/^\d$/.test(e.key)) {
         e.preventDefault();
         press(e.key);
@@ -169,6 +181,8 @@ export default function KeyDock() {
       } else if (e.key === 'Enter') {
         e.preventDefault();
         submit();
+      } else if (e.key === 'Escape' && open) {
+        toggle(false);
       }
     };
     window.addEventListener('keydown', h);
@@ -178,148 +192,231 @@ export default function KeyDock() {
   const statusStrip = () => {
     if (rule?.status === 'closed')
       return (
-        <div className='anim-toast mb-1 rounded-lg bg-lot px-3 py-1.5 text-[13px] font-bold text-white'>
-          เลข {rule.number} เลขอั้น · ปิดรับ — กดบันทึกไม่ได้
+        <div className="mb-2.5 flex items-center gap-2 rounded-xl border border-[#f0c2cd] bg-[#fdeef1] px-3 py-2.5 text-[13px] font-semibold text-[#b41f3a]">
+          <span className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-[#d92d4b] text-[11px] text-white">
+            !
+          </span>
+          เลข {rule.number} ปิดรับ — บันทึกรายการนี้ไม่ได้
         </div>
       );
     if (rule)
       return (
-        <div className='anim-toast mb-1 rounded-lg bg-[#c9a24a] px-3 py-1.5 text-[13px] font-bold text-[#10201a]'>
-          เลข {rule.number} เลขอั้น · {rule.rate ? `จ่ายเรท ${rule.rate}` : 'จ่ายครึ่งราคา'}
-          {rule.note ? ` (${rule.note})` : ''}
+        <div className="mb-2.5 rounded-xl border border-[#ecd5a2] bg-[#fbf2df] px-3 py-2.5 text-[13px] font-semibold text-[#7c5a17]">
+          เลขอั้น {rule.number} · {rule.rate ? `จ่ายเรท ${rule.rate}` : 'จ่ายครึ่งราคา'}
+          {rule.note ? ` · ${rule.note}` : ''}
         </div>
       );
     return null;
   };
 
   return (
-    <aside className='machine fixed bottom-[84px] left-0 right-0 z-50 rounded-t-3xl border-t border-gold/40 text-ink lg:bottom-0 lg:left-auto lg:top-0 lg:h-screen lg:w-[380px] lg:rounded-none lg:border-l lg:border-t-0'>
-      <button onClick={toggle} aria-label={open ? 'พับแป้นคีย์' : 'เปิดแป้นคีย์'} className='flex w-full flex-col items-center py-2 lg:hidden'>
-        <span className='h-1 w-10 rounded-full bg-ink/30' />
-      </button>
-
+    <>
+      {/* ปุ่มลอยเมื่อพับแป้น — อยู่เหนือ bottom nav */}
       {!open && (
-        <div className='mx-auto flex max-w-[520px] items-center gap-2 px-3 pb-3 lg:hidden'>
-          <button onClick={toggle} className='well flex-1 px-3 py-1.5 text-left'>
-            <div className='text-[10px] uppercase tracking-[.16em] text-muted'>แตะเพื่อเปิดแป้น · เรท {rate}</div>
-            <div className='tabnum text-[20px] font-semibold leading-tight'>
-              {num || '—'} <span className='text-muted'>·</span> <span className='text-[#7ee0a8]'>{amt || '—'}</span>
-            </div>
-          </button>
-          <button onClick={submit} className='keycap keycap-red h-[52px] px-5 text-[15px] font-bold'>
-            บันทึก
+        <div className="fixed inset-x-0 bottom-[calc(74px+env(safe-area-inset-bottom))] z-40 px-4 lg:hidden">
+          <button
+            onClick={() => toggle(true)}
+            className="keycap keycap-primary mx-auto flex h-[58px] w-full max-w-lg items-center gap-3 rounded-2xl px-4 shadow-[0_14px_30px_-12px_rgba(17,99,70,.65)]"
+          >
+            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-white/15">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden>
+                <rect x="4" y="3" width="16" height="18" rx="3" />
+                <path d="M8 7h8M8 11h.01M12 11h.01M16 11h.01M8 15h.01M12 15h.01M16 15h.01" />
+              </svg>
+            </span>
+            <span className="min-w-0 flex-1 text-left">
+              <span className="block text-[15px] font-bold leading-tight">เปิดแป้นคีย์โพย</span>
+              <span className="tabnum mt-0.5 block truncate text-[11px] font-normal text-white/70">
+                {num || 'กรอกเลข'} · {amt || '0'} บาท · เรท {rate}
+              </span>
+            </span>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden>
+              <path d="M6 15l6-6 6 6" />
+            </svg>
           </button>
         </div>
       )}
 
-      <div
-        key={shake}
-        className={`${open ? 'flex' : 'hidden lg:flex'} mx-auto max-h-[calc(100vh-210px)] w-full max-w-[520px] flex-col gap-2 overflow-y-auto px-3 pb-3 lg:h-full lg:max-h-none lg:max-w-none lg:pt-3 ${
-          shake ? 'anim-shake' : ''
+      {/* ฉากหลังบนมือถือ */}
+      {open && (
+        <button
+          aria-label="ปิดแป้นคีย์"
+          onClick={() => toggle(false)}
+          className="anim-fade fixed inset-0 z-[70] bg-[#10251b]/45 backdrop-blur-[2px] lg:hidden"
+        />
+      )}
+
+      <aside
+        className={`machine fixed inset-x-0 bottom-0 z-[75] mx-auto flex max-h-[93dvh] w-full max-w-lg flex-col rounded-t-[28px] border-t border-[#e2e8e2] transition-transform duration-300 lg:inset-x-auto lg:bottom-0 lg:right-0 lg:top-0 lg:z-40 lg:h-[100dvh] lg:max-h-none lg:w-[380px] lg:max-w-none lg:translate-y-0 lg:rounded-none lg:border-l lg:border-t-0 ${
+          open ? 'translate-y-0' : 'invisible translate-y-full lg:visible'
         }`}
+        aria-label="แป้นคีย์โพย"
       >
-        <div className='flex items-center justify-between'>
-          <span className='text-[11px] font-semibold uppercase tracking-[.2em] text-muted'>แป้นคีย์เร็ว</span>
-          <span className='tabnum text-[12px] text-muted'>
-            เรทปัจจุบัน <b className='text-gold'>{rate}</b>
-          </span>
-        </div>
-
-        {statusStrip()}
-
-        <div className='grid grid-cols-[1.1fr_1fr] gap-2'>
-          <button onClick={() => setFocus('num')} className={`well px-3 py-2 text-left ${focus === 'num' ? '!border-gold' : ''}`}>
-            <div className='text-[10px] uppercase tracking-[.16em] text-muted'>เลข ({digits} หลัก)</div>
-            <div className={`tabnum truncate text-[30px] font-semibold leading-none ${num ? 'text-ink' : 'text-[#4d6459]'}`}>
-              {num || '—'}
-              {focus === 'num' && <span className='anim-blink text-gold'>_</span>}
-            </div>
-          </button>
-          <button onClick={() => setFocus('amt')} className={`well px-3 py-2 text-left ${focus === 'amt' ? '!border-gold' : ''}`}>
-            <div className='text-[10px] uppercase tracking-[.16em] text-muted'>ยอดเงิน (บาท)</div>
-            <div className={`tabnum truncate text-[30px] font-semibold leading-none ${amt ? 'text-[#7ee0a8]' : 'text-[#4d6459]'}`}>
-              {amt || '—'}
-              {focus === 'amt' && <span className='anim-blink text-gold'>_</span>}
-            </div>
+        <div className="flex shrink-0 flex-col items-center pt-2.5 lg:hidden">
+          <button
+            onClick={() => toggle(false)}
+            aria-label="พับแป้นคีย์"
+            className="flex w-full flex-col items-center pb-1.5"
+          >
+            <span className="h-1.5 w-11 rounded-full bg-[#ccd6ce]" />
           </button>
         </div>
 
-        <div className='flex flex-wrap items-center gap-x-3 gap-y-2 border-y border-ink/10 py-2'>
-          <Toggle
-            label='เลข'
-            value={String(digits)}
-            onChange={(v) => changeDigits(Number(v) as Digits)}
-            options={[
-              { v: '2', t: '2 ตัว' },
-              { v: '3', t: '3 ตัว' },
-              { v: '1', t: 'วิ่ง' },
-            ]}
-          />
-          <Toggle
-            label='แบบ'
-            value={String(play)}
-            onChange={(v) => setPlay(v as Play)}
-            options={[
-              { v: 'straight', t: 'เต็ง' },
-              { v: 'tote', t: 'โต๊ด' },
-            ]}
-          />
-          <Toggle
-            label='ตำแหน่ง'
-            value={String(pos)}
-            onChange={(v) => setPos(v as Pos)}
-            options={[
-              { v: 'top', t: 'บน' },
-              { v: 'bottom', t: 'ล่าง' },
-            ]}
-          />
-        </div>
-
-        <div className='grid grid-cols-[1fr_118px] gap-2'>
-          <div className='grid grid-cols-3 gap-1.5'>
-            {['1', '2', '3', '4', '5', '6', '7', '8', '9'].map((d) => (
-              <button key={d} onClick={() => press(d)} className='keycap tabnum h-[52px] text-[22px] font-semibold'>
-                {d}
-              </button>
-            ))}
-            <button onClick={back} className='keycap keycap-amber h-[52px] text-[18px] font-bold'>
-              ⌫
+        <div
+          key={shake}
+          className={`min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-[calc(20px+env(safe-area-inset-bottom))] pt-1 lg:px-5 lg:pb-5 lg:pt-5 ${
+            shake ? 'anim-shake' : ''
+          }`}
+        >
+          <div className="mb-3 flex items-center justify-between">
+            <div>
+              <h2 className="display text-[19px] leading-none">คีย์โพย</h2>
+              <p className="mt-1 text-[11px] text-muted">เรทปัจจุบัน <b className="tabnum text-[#9a6d1e]">{rate}</b> บาท</p>
+            </div>
+            <button
+              onClick={() => toggle(false)}
+              className="hidden h-9 w-9 place-items-center rounded-full bg-[#eef2ed] text-[18px] text-ink2 lg:grid"
+              aria-label="พับแป้นคีย์"
+            >
+              ×
             </button>
-            <button onClick={() => press('0')} className='keycap tabnum h-[52px] text-[22px] font-semibold'>
-              0
-            </button>
-            <button onClick={clearAll} className='keycap h-[52px] text-[14px] font-bold'>
-              C
-            </button>
+            <span className="rounded-full bg-[#e7efe8] px-3 py-1.5 text-[11px] font-semibold text-[#147d5a] lg:hidden">
+              {digits === 1 ? 'เลขวิ่ง' : `${digits} ตัว`} · {pos === 'top' ? 'บน' : 'ล่าง'}
+            </span>
           </div>
-          <div className='grid grid-cols-2 gap-1.5'>
-            {QUICK.map((q) => (
-              <button
-                key={q}
-                onClick={() => {
-                  setAmt(String(q));
-                  setFocus('amt');
-                }}
-                className='keycap tabnum h-[34px] text-[13px] font-semibold'
+
+          {statusStrip()}
+
+          <div className="grid grid-cols-2 gap-2.5">
+            <button
+              onClick={() => setFocus('num')}
+              className={`well px-3.5 py-2.5 text-left ${
+                focus === 'num' ? '!border-[#147d5a] !bg-white shadow-[0_0_0_3px_rgba(20,125,90,.09)]' : ''
+              }`}
+            >
+              <span className="block text-[10px] font-semibold uppercase tracking-[.12em] text-muted">
+                เลข {digits} หลัก
+              </span>
+              <span
+                className={`tabnum mt-0.5 block truncate text-[30px] font-semibold leading-tight ${
+                  num ? 'text-ink' : 'text-[#b3bdb5]'
+                }`}
               >
-                {q >= 1000 ? `${q / 1000}k` : q}
-              </button>
-            ))}
-            <button onClick={() => setAmt('')} className='keycap col-span-2 h-[34px] text-[12px] font-semibold'>
-              ล้างยอด
+                {num || '—'}
+                {focus === 'num' && <span className="anim-blink text-[#147d5a]">|</span>}
+              </span>
+            </button>
+            <button
+              onClick={() => setFocus('amt')}
+              className={`well px-3.5 py-2.5 text-left ${
+                focus === 'amt' ? '!border-[#147d5a] !bg-white shadow-[0_0_0_3px_rgba(20,125,90,.09)]' : ''
+              }`}
+            >
+              <span className="block text-[10px] font-semibold uppercase tracking-[.12em] text-muted">
+                ยอดเงิน · บาท
+              </span>
+              <span
+                className={`tabnum mt-0.5 block truncate text-[30px] font-semibold leading-tight ${
+                  amt ? 'text-cash' : 'text-[#b3bdb5]'
+                }`}
+              >
+                {amt || '—'}
+                {focus === 'amt' && <span className="anim-blink text-[#147d5a]">|</span>}
+              </span>
             </button>
           </div>
+
+          <div className="mt-3 grid grid-cols-3 gap-2">
+            <Segmented
+              label="ชนิด"
+              value={String(digits)}
+              onChange={(v) => changeDigits(Number(v) as Digits)}
+              options={[
+                { v: '2', t: '2 ตัว' },
+                { v: '3', t: '3 ตัว' },
+                { v: '1', t: 'วิ่ง' },
+              ]}
+            />
+            <Segmented
+              label="แบบ"
+              value={String(play)}
+              onChange={(v) => setPlay(v as Play)}
+              options={[
+                { v: 'straight', t: 'เต็ง' },
+                { v: 'tote', t: 'โต๊ด' },
+              ]}
+            />
+            <Segmented
+              label="ตำแหน่ง"
+              value={String(pos)}
+              onChange={(v) => setPos(v as Pos)}
+              options={[
+                { v: 'top', t: 'บน' },
+                { v: 'bottom', t: 'ล่าง' },
+              ]}
+            />
+          </div>
+
+          <div className="mt-3 grid grid-cols-[1fr_104px] gap-2">
+            <div className="grid grid-cols-3 gap-1.5">
+              {['1', '2', '3', '4', '5', '6', '7', '8', '9'].map((d) => (
+                <button
+                  key={d}
+                  onClick={() => press(d)}
+                  className="keycap tabnum h-[48px] text-[21px] font-semibold"
+                >
+                  {d}
+                </button>
+              ))}
+              <button onClick={back} aria-label="ลบตัวเลข" className="keycap keycap-accent h-[48px] text-[19px] font-bold">
+                ⌫
+              </button>
+              <button onClick={() => press('0')} className="keycap tabnum h-[48px] text-[21px] font-semibold">
+                0
+              </button>
+              <button onClick={clearAll} className="keycap h-[48px] text-[14px] font-bold text-lot">
+                C
+              </button>
+            </div>
+            <div className="grid grid-cols-2 gap-1.5">
+              {QUICK.map((q) => (
+                <button
+                  key={q}
+                  onClick={() => {
+                    setAmt(String(q));
+                    setFocus('amt');
+                  }}
+                  className={`keycap tabnum h-[48px] text-[12.5px] font-semibold ${
+                    amt === String(q) ? 'keycap-selected' : ''
+                  }`}
+                >
+                  {q >= 1000 ? `${q / 1000}k` : q}
+                </button>
+              ))}
+              <button
+                onClick={() => setAmt('')}
+                className="keycap col-span-2 h-[48px] text-[12px] font-semibold text-muted"
+              >
+                ล้างยอด
+              </button>
+            </div>
+          </div>
+
+          <button
+            onClick={submit}
+            className="keycap keycap-primary mt-3 flex h-[54px] w-full items-center justify-center gap-2.5 text-[16px] font-bold"
+          >
+            บันทึกรายการ
+            <span className="hidden rounded-md bg-black/15 px-2 py-0.5 text-[10px] font-medium sm:inline">
+              ENTER
+            </span>
+          </button>
+
+          <p className="mt-2.5 text-center text-[11px] leading-relaxed text-muted">
+            ครบ {digits} หลักแล้วจะไปช่องยอดอัตโนมัติ · แตะพื้นที่ว่างเพื่อพับแป้น
+          </p>
         </div>
-
-        <button onClick={submit} className='keycap keycap-red mt-0.5 flex h-[52px] items-center justify-center gap-3 text-[17px] font-bold'>
-          บันทึกรายการ
-          <span className='tabnum rounded-sm bg-black/25 px-1.5 text-[12px]'>ENTER</span>
-        </button>
-
-        <p className='text-center text-[11px] leading-tight text-muted'>
-          พิมพ์เลขครบ {digits} หลักแล้วระบบจะกระโดดไปช่องยอดเอง · ลากแถบด้านบนหรือแตะเพื่อพับแป้น
-        </p>
-      </div>
-    </aside>
+      </aside>
+    </>
   );
 }

@@ -15,39 +15,27 @@ export interface ParseResult {
   lines: number;
 }
 
-/** แปลงเลขไทย/ฟูลเวิช/เครื่องหมายคอมมา (พัน) ให้เป็น ASCII */
+/** แปลงเลขไทย/ฟูลเวิร์ก/คอมมา (หลักพัน) ให้เป็น ASCII */
 export function normalize(text: string): string {
   return text
     .replace(/[๐-๙]/g, (d) => String("๐๑๒๓๔๕๖๗๘๙".indexOf(d)))
     .replace(/[０-９]/g, (d) => String(d.charCodeAt(0) - 0xff10))
-    .replace(/(\d{1,2}),(?=\d{3}(?!\d))/g, "$1");
+    .replace(/(\d),(?=\d{3}(?!\d))/g, "$1");
 }
 
 const AMOUNT_EQ = /[=×*]\s*(\d{1,7})(?!\d)/;
-const AMOUNT_UNIT = /(\d{1,7})\s*(?:บาท|฿|บ\.|baht)\b/i;
+const AMOUNT_UNIT = /(\d{1,7})\s*(?:บาท|฿|บ\.|baht)(?![\d])/i;
 const UNIT_LEAD = /(?:ราคา|ยอด|จ่าย)\s*(\d{1,7})(?!\d)/;
 
 function takeAmount(line: string): { amount: number | null; rest: string } {
-  let m = line.match(AMOUNT_EQ);
-  if (m && m.index !== undefined) {
-    return {
-      amount: parseInt(m[1], 10),
-      rest: (line.slice(0, m.index) + " " + line.slice(m.index + m[0].length)).trim(),
-    };
-  }
-  m = line.match(AMOUNT_UNIT);
-  if (m && m.index !== undefined) {
-    return {
-      amount: parseInt(m[1], 10),
-      rest: (line.slice(0, m.index) + " " + line.slice(m.index + m[0].length)).trim(),
-    };
-  }
-  m = line.match(UNIT_LEAD);
-  if (m && m.index !== undefined) {
-    return {
-      amount: parseInt(m[1], 10),
-      rest: (line.slice(0, m.index) + " " + line.slice(m.index + m[0].length)).trim(),
-    };
+  for (const re of [AMOUNT_EQ, AMOUNT_UNIT, UNIT_LEAD]) {
+    const m = line.match(re);
+    if (m && m.index !== undefined) {
+      return {
+        amount: parseInt(m[1], 10),
+        rest: (line.slice(0, m.index) + " " + line.slice(m.index + m[0].length)).trim(),
+      };
+    }
   }
   return { amount: null, rest: line };
 }
@@ -58,87 +46,138 @@ function digitsOf(n: string): 1 | 2 | 3 {
   return 3;
 }
 
-function parseLine(rawLine: string, out: ParsedBet[], skipped: string[]): void {
+/** เลขกลับ: 12 → 12/21, 456 → ทั้ง 6 แบบ (ไม่ซ้ำเลขเบิ้ล) */
+function permutations(n: string): string[] {
+  if (n.length < 2 || n.length > 3) return [n];
+  const out = new Set<string>();
+  const walk = (prefix: string, rest: string) => {
+    if (!rest) {
+      out.add(prefix);
+      return;
+    }
+    for (let i = 0; i < rest.length; i++) {
+      walk(prefix + rest[i], rest.slice(0, i) + rest.slice(i + 1));
+    }
+  };
+  walk("", n);
+  return [...out];
+}
+
+const hasAmountMarker = (s: string) =>
+  /[=×*]/.test(s) || /(?:บาท|฿|บ\.|baht)/i.test(s) || /(?:ราคา|ยอด|จ่าย)\s*\d/.test(s);
+
+/**
+ * แยกบรรทัดที่มีตัวคั่น / หรือ ;
+ * รองรับ "12/34/56 100" โดยให้ทุกเลขใช้ราคา 100 ร่วมกัน
+ * และ "12/34=100" = ออก 2 รายการ รายการละ 100
+ */
+function splitParts(line: string): { text: string; shared: number | null }[] | null {
+  if (!/[\/;]/.test(line) || !/\d/.test(line)) return null;
+  const parts = line.split(/[\/;]+/).map((p) => p.trim()).filter(Boolean);
+  if (parts.length <= 1) return null;
+
+  const last = parts[parts.length - 1];
+  const amountMatch = last.match(/(\d{1,7})\s*$/);
+  const shared = amountMatch ? parseInt(amountMatch[1], 10) : null;
+
+  // ท่อนก่อนหน้าเป็นเลขล้วน (อาจมีคำกำกับ) และท่อนสุดท้ายมีราคา
+  // ถือว่าราคาเดียวใช้ร่วมกัน เช่น 12/34/56=100
+  const prior = parts.slice(0, -1);
+  const bareNumberPart = (p: string) => {
+    const cleaned = p
+      .replace(/^(?:[23]\s*ตัว|เต็ง|โต[๊็]?ด|บน|ล่าง|บนล่าง|วิ่ง)+\s*/g, "")
+      .trim();
+    return /^\d{1,3}$/.test(cleaned);
+  };
+  const canShare =
+    shared !== null &&
+    shared > 0 &&
+    prior.every((p) => /\d/.test(p) && !hasAmountMarker(p) && bareNumberPart(p));
+
+  if (canShare) {
+    // ท่อนสุดท้ายมีราคาของตัวเองอยู่แล้ว ท่อนก่อนหน้าใช้ราคาเดียวกัน
+    return parts.map((p, i) => ({ text: p, shared: i < parts.length - 1 ? shared : null }));
+  }
+  return parts.map((p) => ({ text: p, shared: null }));
+}
+
+function parseLine(
+  rawLine: string,
+  out: ParsedBet[],
+  skipped: string[],
+  sharedAmount: number | null = null,
+): void {
   const line = normalize(rawLine).trim();
   if (!line) return;
 
-  // หลายรายการคั่นด้วย / หรือ ; แยกก่อน
-  if (/[\/;]/.test(line) && /\d/.test(line)) {
-    const parts = line.split(/[\/;]+/).filter((p) => /\d/.test(p));
-    if (parts.length > 1) {
-      parts.forEach((p) => parseLine(p, out, skipped));
-      return;
-    }
+  const parts = splitParts(line);
+  if (parts) {
+    parts.forEach((p) => parseLine(p.text, out, skipped, p.shared));
+    return;
   }
 
-  const { amount, rest } = takeAmount(line);
+  const taken = takeAmount(line);
+  let amount = taken.amount ?? sharedAmount;
+  const rest = taken.rest;
   if (!/\d/.test(rest)) return;
 
-  // เก็บตำแหน่ง "N ตัว" กับ "รูด ... หน้า/หลัง"
   const typeMatch = rest.match(/(\d{1})\s*ตัว/);
   const isRun = /วิ่ง/.test(rest);
-  const isRoodFront = /รูด/.test(rest) && /หน้า/.test(rest);
-  const isRoodBack = /รูด/.test(rest) && /หลัง/.test(rest);
-  const isTote = /โต๊ด/.test(rest);
+  const isRood = /ร[ูุ]ด/.test(rest);
+  const isRoodFront = isRood && /หน้า/.test(rest);
+  const isRoodBack = isRood && /หลัง/.test(rest);
+  const isTote = /โต[๊็]?ด|โตด/.test(rest);
+  const isFlip = /กลับ/.test(rest);
   const hasTop = /บน/.test(rest);
   const hasBottom = /ล่าง/.test(rest);
   const both = hasTop && hasBottom;
 
-  // เก็บตัวเลขทั้งหมดพร้อมตำแหน่ง
   const tokens: { v: string; i: number }[] = [];
   const re = /(\d{1,7})/g;
   let m: RegExpExecArray | null;
   while ((m = re.exec(rest)) !== null) tokens.push({ v: m[1], i: m.index });
-
   if (!tokens.length) return;
 
-  const bets: { v: string; typeToken: boolean }[] = [];
+  const candidates: string[] = [];
   let lastCandidate: string | null = null;
 
-  for (let k = 0; k < tokens.length; k++) {
-    const t = tokens[k];
+  for (const t of tokens) {
     const after = rest.slice(t.i + t.v.length, t.i + t.v.length + 8);
     const isType = /^\s*ตัว/.test(after) && (t.v === "2" || t.v === "3");
-    const isHuge = t.v.length >= 4; // เช่น 1000 / 12000 ที่ไม่มีเครื่องหมายนำหน้า
     if (isType) continue;
-    if (amount === null && isHuge) {
-      // ตัวเลข 4 หลักขึ้นไป = ราคา
-      if (lastCandidate === null) {
-        lastCandidate = t.v;
-        continue;
-      }
+    const isHuge = t.v.length >= 4;
+    if (amount === null && isHuge && lastCandidate === null) {
+      lastCandidate = t.v;
+      continue;
     }
-    bets.push({ v: t.v, typeToken: false });
+    candidates.push(t.v);
   }
 
   let stake = amount;
-  if (stake === null && lastCandidate !== null && bets.length >= 1) {
+  if (stake === null && lastCandidate !== null && candidates.length >= 1) {
     stake = parseInt(lastCandidate, 10);
-  } else if (stake === null && bets.length >= 2) {
-    const tail = bets[bets.length - 1].v;
+  } else if (stake === null && sharedAmount !== null && candidates.length >= 1) {
+    // ราคาจากท่อนสุดท้ายของกลุ่ม (เช่น 12/34/56 100)
+    stake = sharedAmount;
+  } else if (stake === null && candidates.length >= 2) {
+    const tail = candidates[candidates.length - 1];
     const val = parseInt(tail, 10);
     if (val >= 10) {
       stake = val;
-      bets.pop();
+      candidates.pop();
     }
   }
 
-  if (stake === null || stake <= 0) {
-    skipped.push(rawLine.trim());
-    return;
-  }
-  if (!bets.length) {
+  if (stake === null || stake <= 0 || !candidates.length) {
     skipped.push(rawLine.trim());
     return;
   }
 
   const positions: Pos[] = both ? ["top", "bottom"] : [hasBottom ? "bottom" : "top"];
 
-  for (const b of bets) {
-    const n = b.v;
+  for (const rawNumber of candidates) {
     if (isRoodFront || isRoodBack) {
-      // รูดหน้า 5 → 50-59, รูดหลัง 5 → 05-95 (เลขละยอดที่ระบุ)
-      const base = n.slice(-1);
+      const base = rawNumber.slice(-1);
       for (let d = 0; d <= 9; d++) {
         const num = isRoodFront ? `${base}${d}` : `${d}${base}`;
         for (const pos of positions) {
@@ -147,14 +186,18 @@ function parseLine(rawLine: string, out: ParsedBet[], skipped: string[]): void {
       }
       continue;
     }
-    const digits: 1 | 2 | 3 = isRun
-      ? 1
-      : typeMatch && typeMatch[1] === "3" && n.length !== 2
-        ? 3
-        : digitsOf(n);
-    const play: Play = isTote ? "tote" : "straight";
-    for (const pos of positions) {
-      out.push({ number: n, digits, play, pos, stake, raw: rawLine.trim() });
+
+    const numbers = isFlip ? permutations(rawNumber) : [rawNumber];
+    for (const n of numbers) {
+      const digits: 1 | 2 | 3 = isRun
+        ? 1
+        : typeMatch && typeMatch[1] === "3" && n.length !== 2
+          ? 3
+          : digitsOf(n);
+      const play: Play = isTote && digits > 1 ? "tote" : "straight";
+      for (const pos of positions) {
+        out.push({ number: n, digits, play, pos, stake, raw: rawLine.trim() });
+      }
     }
   }
 }
@@ -166,14 +209,13 @@ export function parseChat(text: string): ParseResult {
   const lines = text.split(/\r?\n/);
   for (const l of lines) parseLine(l, bets, skipped);
 
-  // รวมรายการซ้ำในรอบเดียว
   const merged: ParsedBet[] = [];
   for (const b of bets) {
     const hit = merged.find(
       (x) => x.number === b.number && x.digits === b.digits && x.play === b.play && x.pos === b.pos,
     );
     if (hit) hit.stake += b.stake;
-    else merged.push(b);
+    else merged.push({ ...b });
   }
   return { bets: merged, skipped: skipped.filter(Boolean), lines: lines.length };
 }

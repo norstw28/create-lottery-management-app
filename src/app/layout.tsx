@@ -7,16 +7,20 @@ export const metadata: Metadata = {
   description:
     "โปรแกรมตัดหวยสำหรับเจ้ามือ: คีย์เลขเร็ว, ดูดข้อความจากแชท, เลขอั้น/จ่ายครึ่ง, ตัดยอดส่งเจ้ามือใหญ่, สร้างสลิปยืนยันยอด",
   manifest: "/manifest.webmanifest",
-  icons: { icon: "/icon.svg" },
-  appleWebApp: { capable: true, statusBarStyle: "black-translucent", title: "ตัดหวย" },
+  icons: {
+    icon: [
+      { url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
+      { url: "/icon.svg", type: "image/svg+xml" },
+    ],
+    apple: [{ url: "/icons/apple-touch-icon.png", sizes: "180x180", type: "image/png" }],
+  },
+  appleWebApp: { capable: true, statusBarStyle: "default", title: "ตัดหวย" },
 };
 
 export const viewport: Viewport = {
-  themeColor: "#0b1712",
+  themeColor: "#f4f6f1",
   width: "device-width",
   initialScale: 1,
-  maximumScale: 1,
-  userScalable: false,
   viewportFit: "cover",
 };
 
@@ -31,10 +35,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           rel="stylesheet"
         />
       </head>
-      <body className="antialiased">
-        <div className="grain" aria-hidden />
-        {children}
-      </body>
+      <body className="antialiased">{children}</body>
     </html>
   );
 }

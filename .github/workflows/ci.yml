@@ -34,7 +34,11 @@ jobs:
         run: npm ci
       - name: Push database schema
         run: npx drizzle-kit push
+      - name: Unit tests
+        run: npm test
       - name: Typecheck
         run: npm run typecheck
+      - name: Lint
+        run: npm run lint
       - name: Build
         run: npm run build

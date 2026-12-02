@@ -250,13 +250,15 @@ export default function SlipMaker() {
 
   return (
     <div>
-      <SectionHead no="๕" title="สร้างสลิปยืนยันยอด" sub="กดแชร์กลับไปในแชทได้ทันที" />
+      <SectionHead no="๕" title="สลิปยืนยันยอด" sub="วาดรูปสลิปอัตโนมัติ แล้วแชร์กลับเข้าแชท" />
 
-      <div className="card mb-4 flex flex-wrap items-center gap-2 p-3">
+      <div className="card mb-4 p-3">
+        <div className="flex items-center gap-2">
         <select
           value={source}
           onChange={(e) => setSource(e.target.value)}
-          className="well min-w-[200px] flex-1 px-3.5 py-2.5 text-[14px] font-semibold text-ink outline-none focus:!border-gold sm:flex-none"
+          aria-label="เลือกรายการสำหรับสลิป"
+          className="well h-[46px] min-w-0 flex-1 px-3.5 text-[14px] font-semibold text-ink"
         >
           <option value="current">รายการสด (ยังไม่บันทึก)</option>
           {store.bills.map((b) => (
@@ -265,25 +267,26 @@ export default function SlipMaker() {
             </option>
           ))}
         </select>
-        <Chip tone={entries.length ? "green" : "mute"}>{entries.length} รายการ</Chip>
-        <div className="flex flex-wrap items-center gap-2 sm:ml-auto">
+        <Chip tone={entries.length ? "green" : "mute"}>{entries.length}</Chip>
+        </div>
+        <div className="mt-2 grid grid-cols-[auto_1fr_1fr] gap-2">
           <button
             onClick={() => setTick((t) => t + 1)}
-            className="keycap px-3.5 py-2.5 text-[14px] font-semibold"
+            className="keycap h-[46px] px-3.5 text-[13.5px] font-semibold"
           >
             วาดใหม่
           </button>
           <button
             onClick={download}
             disabled={!entries.length}
-            className="keycap keycap-amber px-4 py-2.5 text-[14px] font-bold"
+            className="keycap keycap-accent h-[46px] px-3 text-[13.5px] font-bold"
           >
             ดาวน์โหลด PNG
           </button>
           <button
             onClick={share}
             disabled={!entries.length}
-            className="keycap keycap-red px-4 py-2.5 text-[14px] font-bold"
+            className="keycap keycap-primary h-[46px] px-3 text-[13.5px] font-bold"
           >
             แชร์รูปสลิป
           </button>
@@ -299,7 +302,7 @@ export default function SlipMaker() {
         </div>
       ) : (
         <div className="card mx-auto max-w-[520px] p-3">
-          <div className="anim-stamp origin-center overflow-hidden rounded-lg shadow-[0_14px_30px_-10px_rgba(0,0,0,0.65)]">
+          <div className="anim-stamp origin-center overflow-hidden rounded-xl shadow-[0_14px_30px_-14px_rgba(21,37,29,.35)]">
             <canvas ref={canvasRef} className="block w-full" />
           </div>
         </div>

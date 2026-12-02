@@ -64,26 +64,26 @@ export default function ChatPaste() {
 
   return (
     <div>
-      <SectionHead no="๒" title="ดูดข้อความจากแชท" sub="วางจาก LINE / Messenger แล้วระบบแยกเลขกับราคาให้" />
+      <SectionHead no="๒" title="ดูดข้อความจากแชท" sub="วางข้อความจาก LINE แล้วให้ระบบแยกเลขกับราคาให้" />
 
       <div className="card p-3.5 sm:p-4">
         <div className="mb-3 flex flex-wrap gap-2">
           <button
             onClick={readClipboard}
-            className="keycap keycap-amber px-4 py-2 text-[14px] font-bold"
+            className="keycap keycap-accent min-h-[44px] px-4 py-2.5 text-[14px] font-bold"
           >
             วางจากคลิปบอร์ด
           </button>
           <button
             onClick={() => setText(SAMPLE)}
-            className="keycap px-4 py-2 text-[14px] font-semibold"
+            className="keycap min-h-[44px] px-4 py-2.5 text-[14px] font-semibold"
           >
             ลองด้วยข้อความตัวอย่าง
           </button>
           {text && (
             <button
               onClick={() => setText("")}
-              className="keycap ml-auto px-3.5 py-2 text-[14px] font-semibold text-ink2"
+              className="keycap ml-auto min-h-[44px] px-3.5 py-2.5 text-[14px] font-semibold text-ink2"
             >
               ล้างข้อความ
             </button>
@@ -94,15 +94,15 @@ export default function ChatPaste() {
           value={text}
           onChange={(e) => setText(e.target.value)}
           placeholder={"วางข้อความลูกค้าที่นี่ เช่น\n2 ตัว ล่าง 89 200\n3 ตัว บน 456 = 500"}
-          className="well min-h-[172px] w-full resize-y px-3.5 py-3 text-[16px] leading-relaxed text-ink outline-none focus:!border-gold"
+          className="well min-h-[172px] w-full resize-y px-3.5 py-3 text-[16px] leading-relaxed text-ink"
         />
 
         {!result && (
           <p className="mt-3 text-[13px] leading-relaxed text-muted">
             รองรับ: <b className="text-ink2">2 ตัว / 3 ตัว / เต็ง / โต๊ด / บน / ล่าง / วิ่ง / รูดหน้า-หลัง</b>,
-            ราคาหลัง <code className="tabnum rounded bg-white/10 px-1.5 py-0.5 text-ink">=</code> หรือต่อท้ายด้วย
+            ราคาหลัง <code className="tabnum rounded bg-[#eef2ed] px-1.5 py-0.5 text-ink">=</code> หรือต่อท้ายด้วย
             “บาท”, เลขไทย ๐–๙, คอมมา 1,000, และหลายรายการคั่นด้วย{" "}
-            <code className="tabnum rounded bg-white/10 px-1.5 py-0.5 text-ink">/</code>
+            <code className="tabnum rounded bg-[#eef2ed] px-1.5 py-0.5 text-ink">/</code>
           </p>
         )}
       </div>
@@ -120,17 +120,17 @@ export default function ChatPaste() {
             </span>
           </div>
 
-          <div className="card max-h-[46vh] divide-y divide-ink/10 overflow-y-auto">
+          <div className="card max-h-[46vh] divide-y divide-[#edf0ec] overflow-hidden overflow-y-auto">
             {checked.map((c, i) => (
               <div
                 key={`${c.bet.number}-${c.bet.pos}-${c.bet.play}-${i}`}
-                className={`anim-row flex items-center gap-3 px-4 py-2.5 ${
-                  c.closed ? "bg-lot/10" : i % 2 ? "bg-white/[0.02]" : ""
+                className={`anim-row flex items-center gap-3 px-3.5 py-3 ${
+                  c.closed ? "bg-[#fdeef1]" : i % 2 ? "bg-[#f8faf7]" : ""
                 }`}
                 style={{ animationDelay: `${Math.min(i, 12) * 22}ms` }}
               >
                 <span
-                  className={`tabnum w-[58px] shrink-0 text-[22px] font-semibold leading-none ${
+                  className={`tabnum w-[56px] shrink-0 text-[23px] font-semibold leading-none ${
                     c.closed ? "text-lot line-through" : "text-ink"
                   }`}
                 >
@@ -162,8 +162,8 @@ export default function ChatPaste() {
           </div>
 
           {rejected.length > 0 && (
-            <div className="mt-3 rounded-xl border border-lot/40 bg-lot/15 px-3.5 py-2.5 text-[13px] leading-relaxed text-ink">
-              <b className="text-[#ff9aab]">ระบบปฏิเสธ {rejected.length} รายการ</b> ที่เป็นเลขอั้น/ปิดรับ (
+            <div className="mt-3 rounded-xl border border-[#f0c2cd] bg-[#fdeef1] px-3.5 py-2.5 text-[13px] leading-relaxed text-ink">
+              <b className="text-[#b41f3a]">ระบบปฏิเสธ {rejected.length} รายการ</b> ที่เป็นเลขอั้น/ปิดรับ (
               {rejected.map((r) => r.bet.number).join(", ")}) จะไม่ถูกเพิ่มลงบิล
             </div>
           )}
@@ -176,7 +176,7 @@ export default function ChatPaste() {
           <button
             onClick={commit}
             disabled={!accepted.length}
-            className="keycap keycap-red mt-4 w-full py-3.5 text-[16px] font-bold"
+            className="keycap keycap-primary mt-4 min-h-[54px] w-full py-3.5 text-[16px] font-bold"
           >
             เพิ่ม {accepted.length} รายการเข้าบิล (รวม {total.toLocaleString("en-US")} บาท)
           </button>

@@ -22,11 +22,11 @@ export default function Guide() {
     <div>
       <SectionHead
         no="๖"
-        title="ติดตั้งลงมือถือ & แปลงเป็น .apk"
+        title="ติดตั้งแอป & ไฟล์ APK"
         sub="ไม่ต้องเขียนโค้ด ไม่ต้องมีคอมพิวเตอร์"
       />
 
-      <div className="card mb-6 !border-gold/30 px-4 py-3.5">
+      <div className="card mb-5 !border-[#e6d3a7] !bg-[#fdf9ef] px-4 py-3.5">
         <div className="mb-1.5 flex items-center gap-2">
           <Chip tone="green">พร้อมใช้งานทันที</Chip>
           <Chip tone="amber">PWA & Android APK</Chip>
@@ -34,7 +34,7 @@ export default function Guide() {
         <p className="text-[14px] leading-relaxed text-ink2">
           <b className="text-cash">ใช้ได้ทันทีตอนนี้</b> — เว็บแอปนี้ทำงานเหมือนแอปจริง
           เปิดผ่านเบราว์เซอร์มือถือได้เลย เก็บข้อมูลทั้งบนเครื่องและเซิร์ฟเวอร์
-          ขั้นถัดไปคือการทำไฟล์ <b className="text-gold">.apk</b> เพื่อติดตั้งให้เหมือนแอปทั่วไป
+          ขั้นถัดไปคือการทำไฟล์ <b className="text-[#9a6d1e]">.apk</b> เพื่อติดตั้งให้เหมือนแอปทั่วไป
         </p>
       </div>
 
@@ -44,7 +44,7 @@ export default function Guide() {
           ใช้เลยภายใน 1 นาที (ยังไม่ต้องมี .apk)
         </h3>
       </div>
-      <ol className="card mb-6 divide-y divide-ink/10 px-4">
+      <ol className="card mb-6 divide-y divide-[#edf0ec] px-4">
         <Step n="1" title="เปิดเว็บนี้ด้วย Chrome บนมือถือ">
           อย่าลืมให้อยู่บน <b className="text-ink">https</b> และใช้เบราว์เซอร์ Chrome (แอนดรอยด์)
         </Step>
@@ -63,7 +63,7 @@ export default function Guide() {
           สร้างไฟล์ .apk ฟรี ด้วย PWABuilder (ไม่ต้องเขียนโค้ด)
         </h3>
       </div>
-      <ol className="card mb-6 divide-y divide-ink/10 px-4">
+      <ol className="card mb-6 divide-y divide-[#edf0ec] px-4">
         <Step n="1" title="นำเว็บแอปขึ้นออนไลน์ก่อน">
           ต้องมีลิงก์ https ของแอปนี้ (เช่น บน Vercel / Netlify / เซิร์ฟเวอร์ของคุณ) เพราะ .apk
           ต้องชี้ไปที่ที่อยู่เว็บจริง
@@ -72,11 +72,11 @@ export default function Guide() {
           กดปุ่ม <b className="text-ink">Start</b> → เครื่องมือจะตรวจเว็บและสร้าง manifest ให้เอง
         </Step>
         <Step n="3" title="เลือกแท็บ Package for stores → Android">
-          เลือกแพ็กเกจแบบ <b className="text-gold">.apk</b> (ติดตั้งตรงได้เลย) หรือ{" "}
+          เลือกแพ็กเกจแบบ <b className="text-[#9a6d1e]">.apk</b> (ติดตั้งตรงได้เลย) หรือ{" "}
           <b className="text-ink">.aab</b> (ใช้อัปโหลดขึ้น Google Play)
         </Step>
         <Step n="4" title="กด Download package">
-          ได้ไฟล์ .zip → แตกไฟล์จะเจอบนแอป <b className="text-gold">.apk</b> พร้อมด้วยลายเซ็น
+          ได้ไฟล์ .zip → แตกไฟล์จะเจอบนแอป <b className="text-[#9a6d1e]">.apk</b> พร้อมด้วยลายเซ็น
         </Step>
         <Step n="5" title="ส่งไฟล์ .apk เข้ามือถือผ่าน LINE / สายชาร์จ แล้วเปิดติดตั้ง">
           ระบบจะถาม “ติดตั้งจากแหล่งที่ไม่รู้จัก” → เปิดสิทธิ์ให้เบราว์เซอร์/ไฟล์นั้นชั่วคราว
@@ -90,7 +90,7 @@ export default function Guide() {
           ไม่มีคอมเลย ใช้มือถือเครื่องเดียว
         </h3>
       </div>
-      <ol className="card mb-6 divide-y divide-ink/10 px-4">
+      <ol className="card mb-6 divide-y divide-[#edf0ec] px-4">
         <Step n="1" title="ใช้แอปแปลงเว็บเป็น APK บน Play Store">
           เช่น <b className="text-ink">WebIntoApp</b>, <b className="text-ink">Website 2 APK</b> —
           วางลิงก์เว็บ กดสร้าง ได้ไฟล์ .apk ส่งเข้าเครื่องได้เลย
@@ -107,21 +107,21 @@ export default function Guide() {
         <Chip tone="red">ข้อควรระวัง</Chip>
         <h3 className="text-[13px] font-semibold text-ink">ก่อนแจกจ่ายหรือเปิดรับจริง</h3>
       </div>
-      <div className="card !border-lot/30 p-4">
+      <div className="card !border-[#efb6c3] !bg-[#fff7f8] p-4">
         <ul className="space-y-3 text-[14px] leading-relaxed text-ink2">
-          <li className="border-l-2 border-lot/70 pl-3">
+          <li className="border-l-2 border-[#e0677e] pl-3">
             <b className="text-ink">.apk ที่แจกควรเป็นเวอร์ชันเดียวกับเว็บ</b> —
             อัปเดตเว็บแล้ว APK เดิมจะดึงข้อมูลล่าสุดอัตโนมัติ เพราะเก็บข้อมูลไว้ที่เซิร์ฟเวอร์
           </li>
-          <li className="border-l-2 border-lot/70 pl-3">
+          <li className="border-l-2 border-[#e0677e] pl-3">
             อย่าส่งไฟล์ .apk ให้คนแปลกหน้า และอย่าติดตั้งไฟล์ที่ไม่ทราบแหล่งที่มา —
             ใช้กับลูกค้าในวงของคุณเท่านั้น
           </li>
-          <li className="border-l-2 border-lot/70 pl-3">
+          <li className="border-l-2 border-[#e0677e] pl-3">
             ข้อมูลยอด เลขอั้น และเรท เก็บทั้งในเครื่องและเซิร์ฟเวอร์ — ควรกด “บันทึกบิล”
             ทุกวันเพื่อเก็บหลักฐาน
           </li>
-          <li className="border-l-2 border-lot/70 pl-3">
+          <li className="border-l-2 border-[#e0677e] pl-3">
             ตรวจสอบเรทจ่ายและวงเงินก่อนเปิดรับจริงทุกงวด ระบบนี้เป็นเครื่องมือช่วยคิดเงิน
             ไม่ใช่ผู้รับผิดชอบยอด
           </li>
