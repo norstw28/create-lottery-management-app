@@ -9,13 +9,14 @@ on:
         default: 'https://create-lottery-management-app.vercel.app'
         type: string
       build_type:
-        description: 'ประเภทไฟล์ APK (release ต้องตั้งค่า Keystore Secrets ครบ 4 ตัว)'
+        description: 'ประเภทไฟล์ APK (auto = สร้าง debug อัตโนมัติหากยังไม่มี Keystore Secrets)'
         required: true
-        default: 'release'
+        default: 'auto'
         type: choice
         options:
-          - release
+          - auto
           - debug
+          - release
       version_name:
         description: 'เลขเวอร์ชันแอป (เช่น 1.0.0)'
         required: false
@@ -34,33 +35,48 @@ jobs:
       VERSION_CODE: ${{ github.run_number }}
       VERSION_NAME: ${{ inputs.version_name || '1.0.0' }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v6
         with:
           node-version: 22
 
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: 21
 
-      - name: Verify signing secrets
-        if: ${{ inputs.build_type != 'debug' }}
+      - name: Resolve build mode
+        id: mode
         env:
+          REQUESTED_TYPE: ${{ inputs.build_type || 'auto' }}
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
+          has_secrets=true
           missing=""
-          [ -z "$ANDROID_KEYSTORE_BASE64" ] && missing="$missing ANDROID_KEYSTORE_BASE64"
-          [ -z "$ANDROID_KEYSTORE_PASSWORD" ] && missing="$missing ANDROID_KEYSTORE_PASSWORD"
-          [ -z "$ANDROID_KEY_ALIAS" ] && missing="$missing ANDROID_KEY_ALIAS"
-          [ -z "$ANDROID_KEY_PASSWORD" ] && missing="$missing ANDROID_KEY_PASSWORD"
-          if [ -n "$missing" ]; then
-            echo "::error::ยังไม่ได้ตั้งค่า GitHub Secrets ต่อไปนี้:$missing"
-            exit 1
+          [ -z "$ANDROID_KEYSTORE_BASE64" ] && { has_secrets=false; missing="$missing ANDROID_KEYSTORE_BASE64"; }
+          [ -z "$ANDROID_KEYSTORE_PASSWORD" ] && { has_secrets=false; missing="$missing ANDROID_KEYSTORE_PASSWORD"; }
+          [ -z "$ANDROID_KEY_ALIAS" ] && { has_secrets=false; missing="$missing ANDROID_KEY_ALIAS"; }
+          [ -z "$ANDROID_KEY_PASSWORD" ] && { has_secrets=false; missing="$missing ANDROID_KEY_PASSWORD"; }
+
+          if [ "$REQUESTED_TYPE" = "debug" ]; then
+            echo "type=debug" >> "$GITHUB_OUTPUT"
+          elif [ "$REQUESTED_TYPE" = "release" ]; then
+            if [ "$has_secrets" != "true" ]; then
+              echo "::error::ยังไม่ได้ตั้งค่า GitHub Secrets ต่อไปนี้:$missing"
+              exit 1
+            fi
+            echo "type=release" >> "$GITHUB_OUTPUT"
+          else
+            if [ "$has_secrets" = "true" ]; then
+              echo "type=release" >> "$GITHUB_OUTPUT"
+            else
+              echo "::notice::ยังไม่ได้ตั้งค่า Keystore Secrets ครบ 4 ตัว — สลับไปสร้าง Debug APK อัตโนมัติ"
+              echo "type=debug" >> "$GITHUB_OUTPUT"
+            fi
           fi
 
       - name: Create Capacitor shell
@@ -163,20 +179,20 @@ jobs:
           {
             echo '### โดเมนที่ฝังใน APK'
             echo "\`$APP_URL\`"
-            echo '### เวอร์ชันแอป'
-            echo "\`$VERSION_NAME ($VERSION_CODE)\`"
+            echo '### โหมดและเวอร์ชันแอป'
+            echo "\`${{ steps.mode.outputs.type }} · $VERSION_NAME ($VERSION_CODE)\`"
           } >> "$GITHUB_STEP_SUMMARY"
           grep -q "$APP_URL" "$CFG" || { echo "::error::URL in APK config does not match APP_URL"; exit 1; }
 
       - name: Build unsigned release APK
-        if: ${{ inputs.build_type != 'debug' }}
+        if: ${{ steps.mode.outputs.type == 'release' }}
         working-directory: apk-shell/android
         run: |
           chmod +x gradlew
           ./gradlew assembleRelease --no-daemon
 
       - name: Sign Release APK
-        if: ${{ inputs.build_type != 'debug' }}
+        if: ${{ steps.mode.outputs.type == 'release' }}
         id: sign_app
         uses: r0adkll/sign-android-release@v1
         with:
@@ -187,23 +203,23 @@ jobs:
           keyPassword: ${{ secrets.ANDROID_KEY_PASSWORD }}
 
       - name: Upload signed release APK
-        if: ${{ inputs.build_type != 'debug' }}
-        uses: actions/upload-artifact@v4
+        if: ${{ steps.mode.outputs.type == 'release' }}
+        uses: actions/upload-artifact@v7
         with:
           name: lotto-mobile-release-apk
           path: ${{ steps.sign_app.outputs.signedReleaseFile }}
           if-no-files-found: error
 
       - name: Build debug APK
-        if: ${{ inputs.build_type == 'debug' }}
+        if: ${{ steps.mode.outputs.type == 'debug' }}
         working-directory: apk-shell/android
         run: |
           chmod +x gradlew
           ./gradlew assembleDebug --no-daemon
 
       - name: Upload debug APK
-        if: ${{ inputs.build_type == 'debug' }}
-        uses: actions/upload-artifact@v4
+        if: ${{ steps.mode.outputs.type == 'debug' }}
+        uses: actions/upload-artifact@v7
         with:
           name: lotto-mobile-debug-apk
           path: apk-shell/android/app/build/outputs/apk/debug/app-debug.apk
