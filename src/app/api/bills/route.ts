@@ -44,7 +44,8 @@ export async function POST(req: Request) {
     if (!body?.id || !body?.label || !Array.isArray(body?.entries)) {
       return NextResponse.json({ error: "Invalid bill payload" }, { status: 400 });
     }
-    const [inserted] = await db
+    // upsert ตาม id: คิวออฟไลน์อาจส่งบิลซ้ำได้โดยไม่อิง duplicate key
+    const [saved] = await db
       .insert(bills)
       .values({
         id: body.id,
@@ -54,16 +55,26 @@ export async function POST(req: Request) {
         maxRisk: Math.round(body.maxRisk ?? 0),
         entries: body.entries,
       })
+      .onConflictDoUpdate({
+        target: bills.id,
+        set: {
+          label: body.label,
+          day: body.day,
+          totalStake: Math.round(body.totalStake ?? 0),
+          maxRisk: Math.round(body.maxRisk ?? 0),
+          entries: body.entries,
+        },
+      })
       .returning();
     return NextResponse.json(
       {
-        id: inserted.id,
-        label: inserted.label,
-        day: inserted.day,
-        totalStake: inserted.totalStake,
-        maxRisk: inserted.maxRisk,
-        entries: inserted.entries as Entry[],
-        createdAt: inserted.createdAt.toISOString(),
+        id: saved.id,
+        label: saved.label,
+        day: saved.day,
+        totalStake: saved.totalStake,
+        maxRisk: saved.maxRisk,
+        entries: saved.entries as Entry[],
+        createdAt: saved.createdAt.toISOString(),
       },
       { status: 201 },
     );

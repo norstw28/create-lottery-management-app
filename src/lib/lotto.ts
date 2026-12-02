@@ -34,6 +34,20 @@ export interface AppState {
   updatedAt: number;
 }
 
+export interface BillRow {
+  id: string;
+  label: string;
+  day: string;
+  totalStake: number;
+  maxRisk: number;
+  entries: Entry[];
+  createdAt: string;
+  /** บิลที่ยังส่งขึ้นเซิร์ฟเวอร์ไม่สำเร็จ */
+  pending?: boolean;
+  /** ซ่อนบิลที่ลบแล้วออกจากผลรวม/ประวัติที่ยังไม่ได้ซิงก์ */
+  deletedAt?: string;
+}
+
 export const DEFAULT_RATES: Record<string, number> = {
   "1|straight|top": 3.2,
   "1|straight|bottom": 4.2,
